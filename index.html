@@ -34,6 +34,7 @@ button,select,input{font:inherit;color:inherit}
 .views button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .fig{position:relative;aspect-ratio:1;max-height:72vh;margin-inline:auto}
+@media(min-width:901px){.stage{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.fig{width:min(100%,58vh);max-height:none}}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}
 .stats b{font-family:"Inter Tight";font-size:18px;display:block;white-space:nowrap}
@@ -51,6 +52,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="views" role="group" aria-label="Вид">
     <button id="vAll" aria-pressed="true">Весь круг</button>
     <button id="vCen" aria-pressed="false">Центр крупно</button>
+    <button id="bDef" style="margin-left:auto">Параметры по умолчанию</button>
   </div>
   <div class="fig" id="fig"><canvas id="cv"></canvas></div><span id="probe" style="color:var(--plate);display:none"></span>
   <div class="stats" id="stats"></div>
@@ -79,7 +81,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div class="box"><h2>Основное</h2><div id="gMain"></div></div>
   <div class="box"><details><summary>PRO</summary><div id="gPro"></div></details></div>
   <div class="box"><h2>Сохранить</h2>
-    <div class="exp"><button class="btn main" id="bStl">STL для печати</button><button class="btn" id="bSvg">SVG</button><button class="btn" id="bDxf">DXF</button><button class="btn" id="bReset">Сбросить параметры</button></div>
+    <div class="exp"><button class="btn main" id="bStl">STL для печати</button><button class="btn" id="bSvg">SVG</button><button class="btn" id="bDxf">DXF</button></div>
     <p class="note" id="expNote">STL — готовая пластина на толщину из параметров, сразу в слайсер.</p>
   </div>
 </aside>
