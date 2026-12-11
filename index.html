@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Радиальный паттерн</title>
+<meta name="claude:search" content="Генератор перфорированного радиального паттерна для 3D-печати круглой заготовки. Ползунками задаются диаметр, ширина дорожек от центра к ободу, размер ячеек и центральная фигура, превью и график доли материала пересчитываются сразу. Результат сохраняется в STL для слайсера или SVG и DXF для CAD. Похоже на генератор сотовой или вороной сетки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойный инструмент мастерской, без украшений
+   IDEA: технологическая карта детали — чертёж слева, параметры справа
+   PICTURE: сама заготовка, крупно, как напечатанная пластина
+   COLOUR and TYPE: бумага, графит пластины, оранжевый как пруток PLA; Inter Tight + Inter
+   LAYOUT: превью и график в первом экране, панель параметров рядом, на телефоне ниже */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#14161a);--ink:light-dark(#17191c,#e9e7e2);--mute:light-dark(#6b6f75,#9aa0a6);--line:light-dark(#dcd8cf,#2a2e34);--plate:light-dark(#3a3f46,#c8ccd1);--acc:#e8743b;--panel:light-dark(#fbfaf7,#1b1e23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;padding:20px max(3vw,16px) 8px}
+.top h1{font-size:clamp(26px,3.2vw,38px)}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:8px max(3vw,16px) 28px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.views{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.views button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;aspect-ratio:1;max-height:72vh;margin-inline:auto}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:14px}
+.stats b{font-family:"Inter Tight";font-size:18px;display:block;white-space:nowrap}
+.stats span{color:var(--mute)}
+.warn{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.warn li{padding:6px 10px;border-left:3px solid var(--acc);background:light-dark(#fff3ea,#2a1f18);margin-top:6px;border-radius:0 8px 8px 0}
+.chart h2{font-size:18px;margin:18px 0 8px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:130px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;background:var(--plate);border-radius:3px 3px 0 0;position:relative}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+</style>
+<header class="top"><h1>Радиальный паттерн</h1><p>Каскад из центра: ячейки растут к ободу, дорожка клином. Всё считается в браузере.</p></header>
+<main class="wrap">
+<section class="stage">
+  <div class="views" role="group" aria-label="Вид">
+    <button id="vAll" aria-pressed="true">Весь круг</button>
+    <button id="vCen" aria-pressed="false">Центр крупно</button>
+  </div>
+  <div class="fig" id="fig"><canvas id="cv"></canvas></div><span id="probe" style="color:var(--plate);display:none"></span>
+  <div class="stats" id="stats"></div>
+  <ul class="warn" id="warn"></ul>
+  <div class="chart"><h2>Доля материала по радиусу</h2><div class="bars" id="bars"></div><div class="axis"><span>центр</span><span id="axR">обод</span></div></div>
+</section>
+<style>
+.side{display:grid;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h2{font-size:18px;margin-bottom:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-size:14px}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.row input[type=number],.row select{width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;font-size:16px;text-align:right}
+.row select{text-align:left;grid-column:1/-1}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-family:"Inter Tight";font-weight:700;font-size:18px}
+.exp{display:flex;flex-wrap:wrap;gap:8px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#1a0f08;font-weight:500}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<aside class="side">
+  <div class="box"><h2>Основное</h2><div id="gMain"></div></div>
+  <div class="box"><details><summary>PRO</summary><div id="gPro"></div></details></div>
+  <div class="box"><h2>Сохранить</h2>
+    <div class="exp"><button class="btn main" id="bStl">STL для печати</button><button class="btn" id="bSvg">SVG</button><button class="btn" id="bDxf">DXF</button><button class="btn" id="bReset">Сбросить параметры</button></div>
+    <p class="note" id="expNote">STL — готовая пластина на толщину из параметров, сразу в слайсер.</p>
+  </div>
+</aside>
+</main>
+<script src="earcut.min.js"></script>
+<script src="geom.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
